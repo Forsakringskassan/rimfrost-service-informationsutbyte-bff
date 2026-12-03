@@ -1,0 +1,1 @@
+# rimfrost-service-informationsutbyte-bff
