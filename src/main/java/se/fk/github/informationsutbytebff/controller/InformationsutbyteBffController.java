@@ -1,7 +1,5 @@
 package se.fk.github.informationsutbytebff.controller;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -16,9 +14,9 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.resteasy.reactive.ResponseStatus;
 import se.fk.github.informationsutbytebff.integration.IndividClient;
 import se.fk.github.informationsutbytebff.integration.InformationsutbyteClient;
+import se.fk.github.informationsutbytebff.mapper.InkomstMapper;
+import se.fk.github.informationsutbytebff.mapper.PeriodiseringMapper;
 import se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.Informationsutbyteshandelse;
-import se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstPatch;
-import se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomst;
 import se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.PostInkomstRequest;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.InformationsutbyteBffControllerApi;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.Idtyp;
@@ -43,10 +41,6 @@ import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.gener
 public class InformationsutbyteBffController implements InformationsutbyteBffControllerApi
 {
 
-   private static final TypeReference<List<Inkomst>> INKOMST_LIST = new TypeReference<>()
-   {
-   };
-
    @RestClient
    IndividClient individClient;
 
@@ -54,7 +48,10 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    InformationsutbyteClient informationsutbyteClient;
 
    @Inject
-   ObjectMapper objectMapper;
+   InkomstMapper inkomstMapper;
+
+   @Inject
+   PeriodiseringMapper periodiseringMapper;
 
    /**
     * {@inheritDoc}
@@ -71,7 +68,9 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
       {
          throw new InternalServerErrorException("Backend returnerade individ utan fysiskPerson");
       }
-      List<Inkomst> bffInkomster = objectMapper.convertValue(individ.getFysiskPerson().getInkomster(), INKOMST_LIST);
+      List<Inkomst> bffInkomster = individ.getFysiskPerson().getInkomster().stream()
+            .map(inkomstMapper::toBff)
+            .toList();
       return new SokIndividResponse(new IndividData(bffInkomster));
    }
 
@@ -90,19 +89,14 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    public Inkomst skapaInkomst(SkapaInkomstRequest skapaInkomstRequest)
    {
       var individId = lookupIndividId(skapaInkomstRequest.getIndivid());
-
-      var backendNyInkomst = objectMapper.convertValue(skapaInkomstRequest.getInkomst(),
-            NyInkomst.class);
-
+      var backendNyInkomst = inkomstMapper.toBackendNyInkomst(skapaInkomstRequest.getInkomst());
       var handelse = new Informationsutbyteshandelse(
             skapaInkomstRequest.getUppgiftslamnandeTypId(),
             skapaInkomstRequest.getKanaltypId(),
             skapaInkomstRequest.getOrsak());
-
       var postRequest = new PostInkomstRequest(backendNyInkomst, handelse);
       var backendInkomst = informationsutbyteClient.postInkomst(individId, postRequest);
-
-      return objectMapper.convertValue(backendInkomst, Inkomst.class);
+      return inkomstMapper.toBff(backendInkomst);
    }
 
    /**
@@ -116,21 +110,15 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    public Inkomst patchInkomst(UUID inkomstId, PatchInkomstRequest patchInkomstRequest)
    {
       var individId = lookupIndividId(patchInkomstRequest.getIndivid());
-
-      // InkomstPatch is a flat partial object with no discriminator — convertValue works directly.
-      var inkomstPatch = objectMapper.convertValue(patchInkomstRequest.getInkomst(),
-            InkomstPatch.class);
-
+      var inkomstPatch = inkomstMapper.toBackendPatch(patchInkomstRequest.getInkomst());
       var handelse = new Informationsutbyteshandelse(
             patchInkomstRequest.getUppgiftslamnandeTypId(),
             patchInkomstRequest.getKanaltypId(),
             patchInkomstRequest.getOrsak());
-
       var patchRequest = new se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.PatchInkomstRequest(
             inkomstPatch, handelse);
       var backendInkomst = informationsutbyteClient.patchInkomst(individId, inkomstId, patchRequest);
-
-      return objectMapper.convertValue(backendInkomst, Inkomst.class);
+      return inkomstMapper.toBff(backendInkomst);
    }
 
    /**
@@ -149,21 +137,15 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
          SkapaPeriodiseringRequest skapaPeriodiseringRequest)
    {
       var individId = lookupIndividId(skapaPeriodiseringRequest.getIndivid());
-
-      var backendNyPeriodisering = objectMapper.convertValue(
-            skapaPeriodiseringRequest.getPeriodisering(),
-            se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyPeriodisering.class);
-
+      var backendNyPeriodisering = periodiseringMapper.toBackend(skapaPeriodiseringRequest.getPeriodisering());
       var handelse = new Informationsutbyteshandelse(
             skapaPeriodiseringRequest.getUppgiftslamnandeTypId(),
             skapaPeriodiseringRequest.getKanaltypId(),
             skapaPeriodiseringRequest.getOrsak());
-
       var postRequest = new se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.PostPeriodiseringRequest(
             backendNyPeriodisering, handelse);
       var backendPeriodisering = informationsutbyteClient.postPeriodisering(individId, inkomstId, postRequest);
-
-      return objectMapper.convertValue(backendPeriodisering, Periodisering.class);
+      return periodiseringMapper.toBff(backendPeriodisering);
    }
 
    /**
@@ -178,22 +160,16 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
          PatchPeriodiseringRequest patchPeriodiseringRequest)
    {
       var individId = lookupIndividId(patchPeriodiseringRequest.getIndivid());
-
-      var periodiseringPatch = objectMapper.convertValue(
-            patchPeriodiseringRequest.getPeriodisering(),
-            se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.PeriodiseringPatch.class);
-
+      var periodiseringPatch = periodiseringMapper.toBackendPatch(patchPeriodiseringRequest.getPeriodisering());
       var handelse = new Informationsutbyteshandelse(
             patchPeriodiseringRequest.getUppgiftslamnandeTypId(),
             patchPeriodiseringRequest.getKanaltypId(),
             patchPeriodiseringRequest.getOrsak());
-
       var patchRequest = new se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.PatchPeriodiseringRequest(
             periodiseringPatch, handelse);
       var backendPeriodisering = informationsutbyteClient.patchPeriodisering(
             individId, inkomstId, periodiseringId, patchRequest);
-
-      return objectMapper.convertValue(backendPeriodisering, Periodisering.class);
+      return periodiseringMapper.toBff(backendPeriodisering);
    }
 
    /**
