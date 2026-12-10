@@ -130,6 +130,24 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
    }
 
    @Test
+   @DisplayName("IUBFF-FR-06.3: 404 från informationsutbyte-tjänsten vidarebefordras till klienten")
+   void skapaPeriodisering_returns404_whenInkomstNotFound()
+   {
+      stubSokIndivid200();
+      InformationsutbyteWireMockTestResource.getServer().stubFor(
+            post(urlEqualTo("/individ/" + INDIVID_UUID + "/inkomst/" + INKOMST_UUID + "/periodisering"))
+                  .willReturn(aResponse().withStatus(404)));
+
+      given()
+            .contentType(ContentType.JSON)
+            .body(SKAPA_PERIODISERING_REQUEST)
+            .when()
+            .post("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar")
+            .then()
+            .statusCode(404);
+   }
+
+   @Test
    @DisplayName("IUBFF-FR-06.6: otillgänglig informationsutbyte-tjänst returnerar 502")
    void skapaPeriodisering_returns502_whenInformationsutbyteUnreachable()
    {

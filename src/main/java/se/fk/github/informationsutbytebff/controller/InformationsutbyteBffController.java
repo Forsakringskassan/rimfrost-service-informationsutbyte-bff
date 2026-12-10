@@ -8,10 +8,12 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import org.jboss.resteasy.reactive.ResponseStatus;
 import java.util.List;
 import java.util.UUID;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
-import org.jboss.resteasy.reactive.ResponseStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import se.fk.github.informationsutbytebff.integration.IndividClient;
 import se.fk.github.informationsutbytebff.integration.InformationsutbyteClient;
 import se.fk.github.informationsutbytebff.mapper.InkomstMapper;
@@ -41,6 +43,8 @@ import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.gener
 public class InformationsutbyteBffController implements InformationsutbyteBffControllerApi
 {
 
+   private static final Logger log = LoggerFactory.getLogger(InformationsutbyteBffController.class);
+
    @RestClient
    IndividClient individClient;
 
@@ -66,6 +70,7 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
       var individ = informationsutbyteClient.getIndivid(individId);
       if (individ.getFysiskPerson() == null)
       {
+         log.error("Backend returnerade individ utan fysiskPerson för individId={}", individId);
          throw new InternalServerErrorException("Backend returnerade individ utan fysiskPerson");
       }
       List<Inkomst> bffInkomster = individ.getFysiskPerson().getInkomster().stream()

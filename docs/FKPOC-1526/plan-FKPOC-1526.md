@@ -23,9 +23,9 @@ Requirements: `docs/krav.md` (prefix IUBFF).
 
 | Component | Source |
 |-----------|--------|
-| BFF server spec | `rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec:0.0.3-SNAPSHOT` |
-| Individ client spec | `rimfrost-service-individ-openapi-jaxrs-spec:1.0.3-SNAPSHOT` |
-| Informationsutbyte client spec | `rimfrost-service-informationsutbyte-openapi-jaxrs-spec:0.0.3-SNAPSHOT` |
+| BFF server spec | `rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec:0.1.0` |
+| Individ client spec | `rimfrost-service-individ-openapi-jaxrs-spec:1.0.4` |
+| Informationsutbyte client spec | `rimfrost-service-informationsutbyte-openapi-jaxrs-spec:0.0.3` |
 | Framework | `rimfrost-framework-bff:0.0.4` |
 
 **Individ client** (`rimfrost-service-individ-openapi`): `IndividControllerApi` covers

@@ -19,21 +19,21 @@
       <version>0.0.4</version>
     </dependency>
 
-    <!-- Spec JARs — build locally with ./gradlew publishToMavenLocal in each spec repo -->
+    <!-- Spec JARs — resolved from GitHub Package Registry -->
     <dependency>
       <groupId>se.fk.rimfrost.service.informationsutbyte.bff</groupId>
       <artifactId>rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec</artifactId>
-      <version>0.0.3-SNAPSHOT</version>
+      <version>0.1.0</version>
     </dependency>
     <dependency>
       <groupId>se.fk.rimfrost.api.individ</groupId>
       <artifactId>rimfrost-service-individ-openapi-jaxrs-spec</artifactId>
-      <version>1.0.3-SNAPSHOT</version>
+      <version>1.0.4</version>
     </dependency>
     <dependency>
       <groupId>se.fk.rimfrost.informationsutbyte</groupId>
       <artifactId>rimfrost-service-informationsutbyte-openapi-jaxrs-spec</artifactId>
-      <version>0.0.3-SNAPSHOT</version>
+      <version>0.0.3</version>
     </dependency>
 
     <dependency>
