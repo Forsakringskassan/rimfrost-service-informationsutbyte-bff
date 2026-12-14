@@ -24,7 +24,7 @@ koordinerar anrop mot de två backend-tjänsterna.
 | Roll | Spec-repo | Maven-koordinater |
 |---|---|---|
 | BFF-API (server-sida) | `rimfrost-service-informationsutbyte-bff-openapi` | `se.fk.rimfrost.service.informationsutbyte.bff:rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec:0.0.0` |
-| Individ-klient | `rimfrost-service-individ-openapi` ⚠ PR #4 ej mergad | `se.fk.rimfrost.api.individ:rimfrost-individ-api-jaxrs-spec:1.0.2` |
+| Individ-klient | `rimfrost-service-individ-openapi`  | `se.fk.rimfrost.api.individ:rimfrost-individ-api-jaxrs-spec:1.0.2` |
 | Informationsutbyte-klient | `rimfrost-service-informationsutbyte-openapi` | `se.fk.rimfrost.informationsutbyte:rimfrost-service-informationsutbyte-openapi-jaxrs-spec:0.0.3-SNAPSHOT` |
 
 ---
@@ -119,9 +119,6 @@ koordinerar anrop mot de två backend-tjänsterna.
   klienten.
 - **IUBFF-FR-06.3** Om `rimfrost-service-informationsutbyte` svarar 404 (t.ex. inkomst saknas)
   ska BFF:en vidarebefordra 404 till klienten.
-- **IUBFF-FR-06.4** ⚠ Fråga: Backend `InkomstPatch` har inget `version`-fält — optimistisk
-  låsning verkar inte tillämpas på PATCH-ändpunkten. Bekräfta med backend-teamet om 409
-  (versionskonflikt) fortfarande är ett möjligt svar och om det ska vidarebefordras.
 - **IUBFF-FR-06.5** Övriga fel från backend-tjänsterna ska ge ett enhetligt felsvar
   (`ErrorResponse` med fältet `error`) utan interna feldetaljer.
 - **IUBFF-FR-06.6** Om en backend-tjänst inte går att nå ska BFF:en svara 502.

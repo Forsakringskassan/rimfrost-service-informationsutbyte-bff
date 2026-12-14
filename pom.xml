@@ -19,7 +19,6 @@
       <version>0.0.4</version>
     </dependency>
 
-    <!-- Spec JARs — resolved from GitHub Package Registry -->
     <dependency>
       <groupId>se.fk.rimfrost.service.informationsutbyte.bff</groupId>
       <artifactId>rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec</artifactId>

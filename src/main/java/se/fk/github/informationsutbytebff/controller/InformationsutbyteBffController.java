@@ -64,7 +64,7 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
     * sedan individens inkomster via {@code rimfrost-service-informationsutbyte}.
     */
    @Override
-   public SokIndividResponse sokIndivid(SokIndividRequest sokIndividRequest)
+   public @Valid SokIndividResponse sokIndivid(SokIndividRequest sokIndividRequest)
    {
       var individId = lookupIndividId(sokIndividRequest.getIndivid());
       var individ = informationsutbyteClient.getIndivid(individId);
@@ -91,7 +91,7 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    @Produces(MediaType.APPLICATION_JSON)
    @ResponseStatus(201)
    @Override
-   public Inkomst skapaInkomst(SkapaInkomstRequest skapaInkomstRequest)
+   public @Valid Inkomst skapaInkomst(SkapaInkomstRequest skapaInkomstRequest)
    {
       var individId = lookupIndividId(skapaInkomstRequest.getIndivid());
       var backendNyInkomst = inkomstMapper.toBackendNyInkomst(skapaInkomstRequest.getInkomst());
@@ -112,7 +112,7 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
     * Backend svarar 404 om ingen inkomst med matchande id finns (IUBFF-FR-03.5).
     */
    @Override
-   public Inkomst patchInkomst(UUID inkomstId, PatchInkomstRequest patchInkomstRequest)
+   public @Valid Inkomst patchInkomst(UUID inkomstId, PatchInkomstRequest patchInkomstRequest)
    {
       var individId = lookupIndividId(patchInkomstRequest.getIndivid());
       var inkomstPatch = inkomstMapper.toBackendPatch(patchInkomstRequest.getInkomst());
@@ -138,7 +138,7 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    @Produces(MediaType.APPLICATION_JSON)
    @ResponseStatus(201)
    @Override
-   public Periodisering skapaPeriodisering(UUID inkomstId,
+   public @Valid Periodisering skapaPeriodisering(UUID inkomstId,
          SkapaPeriodiseringRequest skapaPeriodiseringRequest)
    {
       var individId = lookupIndividId(skapaPeriodiseringRequest.getIndivid());
@@ -161,7 +161,7 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
     * Backend svarar 404 om ingen periodisering med matchande id finns (IUBFF-FR-05.5).
     */
    @Override
-   public Periodisering patchPeriodisering(UUID inkomstId, UUID periodiseringId,
+   public @Valid Periodisering patchPeriodisering(UUID inkomstId, UUID periodiseringId,
          PatchPeriodiseringRequest patchPeriodiseringRequest)
    {
       var individId = lookupIndividId(patchPeriodiseringRequest.getIndivid());
