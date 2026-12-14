@@ -297,6 +297,118 @@ Base package: `se.fk.github.informationsutbytebff`
 
   Run `mvn clean test`.
 
+- [ ] **16. Configure ILogg Kafka channel (IUBFF-FR-09)**
+
+  ## Design
+
+  Add to `src/main/resources/application.properties`:
+
+  ```properties
+  mp.messaging.outgoing.ilogg-event.connector=smallrye-kafka
+  mp.messaging.outgoing.ilogg-event.topic=informationsaccess
+  mp.messaging.outgoing.ilogg-event.value.serializer=io.quarkus.kafka.client.serialization.ObjectMapperSerializer
+  ```
+
+  Add to `src/test/resources/application.properties`:
+
+  ```properties
+  quarkus.kafka.devservices.enabled=false
+  mp.messaging.outgoing.ilogg-event.connector=smallrye-in-memory
+  ```
+
+  `rimfrost-framework-bff` already provides `ILogg` / `ILoggKafkaClient` and the
+  `quarkus-messaging-kafka` transitive dependency — no new Maven dependency needed.
+
+  Run `mvn test-compile -q`.
+
+- [ ] **17. Create InformationsaccessPublisher (IUBFF-FR-09.1–09.3)**
+
+  ## Design
+
+  `integration/InformationsaccessPublisher.java`:
+
+  ```java
+  @ApplicationScoped
+  public class InformationsaccessPublisher {
+      static final String KALLA = "rimfrost-service-informationsutbyte-bff";
+
+      @Inject ILogg iLogg;
+      @Inject ObjectMapper objectMapper;
+
+      public void publish(UUID individId, InformationsaccessData metadata, IndividData visadData) {
+          var event = new InformationsaccessEvent();
+          event.setId(UUID.randomUUID().toString());
+          event.setTidpunkt(OffsetDateTime.now());
+          event.setKalla(KALLA);
+          event.setHandlaggningId(/* see note below */);
+          event.setUppgiftId(metadata.getUppgiftId().toString());
+          event.setAnvandare(toIdtyp(metadata.getAnvandare()));
+          event.setVisadInformation(objectMapper.convertValue(visadData, MAP_TYPE));
+          try {
+              iLogg.publish(event);
+          } catch (ILoggException e) {
+              throw new InformationsaccessPublishException("Kunde inte publicera informationsaccess-event", e);
+          }
+      }
+  }
+  ```
+
+  Also create `integration/InformationsaccessPublishException.java` (RuntimeException).
+
+  > **Open question:** Source of `handläggningsid` — verify whether the informationsutbyte
+  > backend includes it in the informationsaccess metadata or whether it should come from a
+  > request header (e.g. `X-HandlaggningId`). Adapt event building accordingly.
+
+  > **Open question:** Confirm that `GET /individ/{individId}` on `rimfrost-service-informationsutbyte`
+  > wraps its response in `{ data: IndividData, informationsaccess: { ... } }` similarly to
+  > the regel BFFs. If the response structure differs, adapt `InformationsutbyteClient` and
+  > `InformationsaccessPublisher` accordingly.
+
+  Run `mvn test-compile -q`.
+
+- [ ] **18. Publish event in getIndivid and strip metadata (IUBFF-FR-09.1, 09.3, 09.5)**
+
+  ## Design
+
+  Modify `InformationsutbyteBffController.getIndivid(UUID individId)`:
+
+  1. Call backend `informationsutbyteClient.getIndivid(individId)` → response with data +
+     informationsaccess metadata wrapper.
+  2. Map inkomster to `IndividData` (existing logic).
+  3. Call `informationsaccessPublisher.publish(individId, metadata, individData)` — if this
+     throws `InformationsaccessPublishException`, propagate as 500 error without returning
+     individdata (IUBFF-FR-09.5).
+  4. Return `IndividData` (metadata wrapper never sent to frontend, IUBFF-FR-09.3).
+
+  Run `mvn clean test`.
+
+- [ ] **19. Integration tests — informationsaccess (IUBFF-FR-09, IUBFF-NFR-02)**
+
+  ## Design
+
+  `InformationsaccessPublisherTest.java` — unit test with mocked `ILogg`:
+
+  - Verifies all event fields populated correctly from backend metadata.
+  - Verifies `InformationsaccessPublishException` thrown when `ILogg` throws `ILoggException`.
+
+  `InformationsaccessPublishFailureTest.java` — `@QuarkusTest` with mocked `ILogg`
+  (`@InjectMock`) and WireMock:
+
+  | Test method | Scenario | Expected |
+  |---|---|---|
+  | `getIndivid_returns500_whenEventPublishFails` | backend 200 but `ILogg` throws `ILoggException` | 500, no individdata in body |
+
+  `InformationsutbyteBffControllerGetIndividTest.java` — extend existing test with
+  `InMemoryConnector` (inject `@Connector("smallrye-in-memory")`):
+
+  | Test method | Scenario | Expected |
+  |---|---|---|
+  | `getIndivid_returnsIndividData` (extend) | successful fetch | 200 + exactly 1 event on `ilogg-event` channel |
+  | `getIndivid_doesNotPublishEvent_onFailure` | backend 404 | no event published |
+  | `sokIndivid_doesNotPublishEvent` | successful sok | no event published |
+
+  Run `mvn clean test`.
+
 ## Architectural layers
 
 All new classes live in the BFF layer under `se.fk.github.informationsutbytebff`.

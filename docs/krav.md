@@ -125,6 +125,19 @@ koordinerar anrop mot de två backend-tjänsterna.
 - **IUBFF-FR-08.2** BFF:en ska vidarebefordra `Authorization`-headern till backend-tjänsterna.
 - **IUBFF-FR-08.3** BFF:en ska svara 401 om token saknas och 403 om behörighet nekas.
 
+### IUBFF-FR-09 — Informationsaccess vid hämtning av individdata
+
+- **IUBFF-FR-09.1** Vid hämtning av individdata (IUBFF-FR-02.1) ska BFF:en publicera ett
+  informationsaccess-event via ILogg (FBFF-FR-05). Eventets `visadInformation` ska vara den
+  data som skickas till frontend.
+- **IUBFF-FR-09.2** Eventet ska ange användare, uppgift och informationsaccessdata från
+  informationsutbytestjänsten, handläggningsid, tidpunkt och ett eget id.
+- **IUBFF-FR-09.3** Informationsaccessdata ska inte skickas vidare till frontend.
+- **IUBFF-FR-09.4** Misslyckad hämtning, sökning (IUBFF-FR-01) och skapa- och
+  uppdateringsändpunkterna (IUBFF-FR-03–06) ska inte ge något event.
+- **IUBFF-FR-09.5** Om eventet inte kan publiceras ska BFF:en returnera ett fel till frontend
+  utan att skicka individdatan, så att ingen information visas utan att det loggas.
+
 ---
 
 ## Icke-funktionella krav
