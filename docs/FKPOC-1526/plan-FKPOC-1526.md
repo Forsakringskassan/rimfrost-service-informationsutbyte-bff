@@ -325,6 +325,10 @@ Base package: `se.fk.github.informationsutbytebff`
 
   ## Design
 
+  Follows the reference pattern from `rimfrost-regel-rtf-manuell-bff` and siblings: the publisher
+  receives the whole `BackendGetResponse` wrapper and extracts `data` and `informationsaccess`
+  internally.
+
   `integration/InformationsaccessPublisher.java`:
 
   ```java
@@ -335,15 +339,18 @@ Base package: `se.fk.github.informationsutbytebff`
       @Inject ILogg iLogg;
       @Inject ObjectMapper objectMapper;
 
-      public void publish(UUID individId, InformationsaccessData metadata, IndividData visadData) {
+      public void publish(BackendGetIndividResponse response) {
+          var metadata = response.informationsaccess();
           var event = new InformationsaccessEvent();
           event.setId(UUID.randomUUID().toString());
           event.setTidpunkt(OffsetDateTime.now());
           event.setKalla(KALLA);
-          event.setHandlaggningId(/* see note below */);
+          // TODO(IUBFF-FR-09): handläggningsid source unclear — not in path like regel BFFs;
+          // check if backend returns it in informationsaccess metadata or if a request header is needed.
+          event.setHandlaggningId(null);
           event.setUppgiftId(metadata.getUppgiftId().toString());
           event.setAnvandare(toIdtyp(metadata.getAnvandare()));
-          event.setVisadInformation(objectMapper.convertValue(visadData, MAP_TYPE));
+          event.setVisadInformation(objectMapper.convertValue(response.data(), MAP_TYPE));
           try {
               iLogg.publish(event);
           } catch (ILoggException e) {
@@ -355,14 +362,19 @@ Base package: `se.fk.github.informationsutbytebff`
 
   Also create `integration/InformationsaccessPublishException.java` (RuntimeException).
 
-  > **Open question:** Source of `handläggningsid` — verify whether the informationsutbyte
-  > backend includes it in the informationsaccess metadata or whether it should come from a
-  > request header (e.g. `X-HandlaggningId`). Adapt event building accordingly.
+  `integration/BackendGetIndividResponse.java` — record mirroring the backend wrapper:
 
-  > **Open question:** Confirm that `GET /individ/{individId}` on `rimfrost-service-informationsutbyte`
-  > wraps its response in `{ data: IndividData, informationsaccess: { ... } }` similarly to
-  > the regel BFFs. If the response structure differs, adapt `InformationsutbyteClient` and
-  > `InformationsaccessPublisher` accordingly.
+  ```java
+  public record BackendGetIndividResponse(IndividData data, BackendInformationsaccess informationsaccess) {}
+  ```
+
+  Adapt `InformationsutbyteClient.getIndivid(UUID)` to return `BackendGetIndividResponse`
+  instead of bare `IndividData`.
+
+  > **TODO:** `handläggningsid` source is unresolved. The endpoint `GET /individ/{individId}`
+  > has no handläggningsid path parameter (unlike the regel BFFs). Leave `null` for now and
+  > revisit when the informationsutbyte backend spec clarifies whether it is returned in the
+  > informationsaccess metadata or expected via a request header.
 
   Run `mvn test-compile -q`.
 
@@ -372,13 +384,12 @@ Base package: `se.fk.github.informationsutbytebff`
 
   Modify `InformationsutbyteBffController.getIndivid(UUID individId)`:
 
-  1. Call backend `informationsutbyteClient.getIndivid(individId)` → response with data +
-     informationsaccess metadata wrapper.
-  2. Map inkomster to `IndividData` (existing logic).
-  3. Call `informationsaccessPublisher.publish(individId, metadata, individData)` — if this
-     throws `InformationsaccessPublishException`, propagate as 500 error without returning
-     individdata (IUBFF-FR-09.5).
-  4. Return `IndividData` (metadata wrapper never sent to frontend, IUBFF-FR-09.3).
+  1. Call backend `informationsutbyteClient.getIndivid(individId)` → `BackendGetIndividResponse`
+     wrapper with `data` and `informationsaccess`.
+  2. Map `response.data()` inkomster to `IndividData` (existing mapper logic, now sourced from wrapper).
+  3. Call `informationsaccessPublisher.publish(response)` — if this throws
+     `InformationsaccessPublishException`, propagate as 500 without returning individdata (IUBFF-FR-09.5).
+  4. Return `IndividData` (the wrapper is never forwarded to the frontend, IUBFF-FR-09.3).
 
   Run `mvn clean test`.
 
