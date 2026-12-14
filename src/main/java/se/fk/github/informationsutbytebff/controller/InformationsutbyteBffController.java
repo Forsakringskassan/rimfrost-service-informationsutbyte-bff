@@ -2,16 +2,17 @@ package se.fk.github.informationsutbytebff.controller;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import org.jboss.resteasy.reactive.ResponseStatus;
 import java.util.List;
 import java.util.UUID;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.jboss.resteasy.reactive.ResponseStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.fk.github.informationsutbytebff.integration.IndividClient;
@@ -29,7 +30,6 @@ import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.gener
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.Periodisering;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.SkapaInkomstRequest;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.SkapaPeriodiseringRequest;
-import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.SokIndividRequest;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.SokIndividResponse;
 
 /**
@@ -60,13 +60,25 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    /**
     * {@inheritDoc}
     *
-    * <p>IUBFF-FR-01: söker upp individens UUID via {@code rimfrost-service-individ} och hämtar
-    * sedan individens inkomster via {@code rimfrost-service-informationsutbyte}.
+    * <p>IUBFF-FR-01.1: söker upp individens UUID via {@code rimfrost-service-individ} och returnerar
+    * individens id.
     */
    @Override
-   public @Valid SokIndividResponse sokIndivid(SokIndividRequest sokIndividRequest)
+   public @Valid SokIndividResponse sokIndivid(Idtyp idtyp)
    {
-      var individId = lookupIndividId(sokIndividRequest.getIndivid());
+      var individId = lookupIndividId(idtyp);
+      return new SokIndividResponse(individId);
+   }
+
+   /**
+    * {@inheritDoc}
+    *
+    * <p>IUBFF-FR-02.1: hämtar individdata inklusive inkomster via
+    * {@code rimfrost-service-informationsutbyte}.
+    */
+   @Override
+   public @Valid IndividData getIndivid(UUID individId)
+   {
       var individ = informationsutbyteClient.getIndivid(individId);
       if (individ.getFysiskPerson() == null)
       {
@@ -76,24 +88,23 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
       List<Inkomst> bffInkomster = individ.getFysiskPerson().getInkomster().stream()
             .map(inkomstMapper::toBff)
             .toList();
-      return new SokIndividResponse(new IndividData(bffInkomster));
+      return new IndividData(bffInkomster);
    }
 
    /**
     * {@inheritDoc}
     *
-    * <p>IUBFF-FR-02: söker upp individens UUID, skapar inkomsten via
-    * {@code rimfrost-service-informationsutbyte} och returnerar den skapade inkomsten.
+    * <p>IUBFF-FR-03.3: skapar inkomsten via {@code rimfrost-service-informationsutbyte} och returnerar
+    * den skapade inkomsten.
     */
    @POST
-   @Path("/individ/inkomster")
+   @Path("/individ/{individId}/inkomster")
    @Consumes(MediaType.APPLICATION_JSON)
    @Produces(MediaType.APPLICATION_JSON)
    @ResponseStatus(201)
    @Override
-   public @Valid Inkomst skapaInkomst(SkapaInkomstRequest skapaInkomstRequest)
+   public @Valid Inkomst skapaInkomst(UUID individId, SkapaInkomstRequest skapaInkomstRequest)
    {
-      var individId = lookupIndividId(skapaInkomstRequest.getIndivid());
       var backendNyInkomst = inkomstMapper.toBackendNyInkomst(skapaInkomstRequest.getInkomst());
       var handelse = new Informationsutbyteshandelse(
             skapaInkomstRequest.getUppgiftslamnandeTypId(),
@@ -107,14 +118,14 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    /**
     * {@inheritDoc}
     *
-    * <p>IUBFF-FR-03: söker upp individens UUID, uppdaterar inkomsten via
-    * {@code rimfrost-service-informationsutbyte} och returnerar den uppdaterade inkomsten.
-    * Backend svarar 404 om ingen inkomst med matchande id finns (IUBFF-FR-03.5).
+    * <p>IUBFF-FR-04.3: uppdaterar inkomsten via {@code rimfrost-service-informationsutbyte} och
+    * returnerar den uppdaterade inkomsten. Backend svarar 404 om ingen inkomst med matchande id
+    * finns (IUBFF-FR-04.4).
     */
    @Override
-   public @Valid Inkomst patchInkomst(UUID inkomstId, PatchInkomstRequest patchInkomstRequest)
+   public @Valid Inkomst patchInkomst(UUID individId, UUID inkomstId,
+         PatchInkomstRequest patchInkomstRequest)
    {
-      var individId = lookupIndividId(patchInkomstRequest.getIndivid());
       var inkomstPatch = inkomstMapper.toBackendPatch(patchInkomstRequest.getInkomst());
       var handelse = new Informationsutbyteshandelse(
             patchInkomstRequest.getUppgiftslamnandeTypId(),
@@ -129,19 +140,18 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    /**
     * {@inheritDoc}
     *
-    * <p>IUBFF-FR-04: söker upp individens UUID, skapar periodiseringen via
-    * {@code rimfrost-service-informationsutbyte} och returnerar den skapade periodiseringen.
+    * <p>IUBFF-FR-05.3: skapar periodiseringen via {@code rimfrost-service-informationsutbyte} och
+    * returnerar den skapade periodiseringen.
     */
    @POST
-   @Path("/individ/inkomster/{inkomstId}/periodiseringar")
+   @Path("/individ/{individId}/inkomster/{inkomstId}/periodiseringar")
    @Consumes(MediaType.APPLICATION_JSON)
    @Produces(MediaType.APPLICATION_JSON)
    @ResponseStatus(201)
    @Override
-   public @Valid Periodisering skapaPeriodisering(UUID inkomstId,
+   public @Valid Periodisering skapaPeriodisering(UUID individId, UUID inkomstId,
          SkapaPeriodiseringRequest skapaPeriodiseringRequest)
    {
-      var individId = lookupIndividId(skapaPeriodiseringRequest.getIndivid());
       var backendNyPeriodisering = periodiseringMapper.toBackend(skapaPeriodiseringRequest.getPeriodisering());
       var handelse = new Informationsutbyteshandelse(
             skapaPeriodiseringRequest.getUppgiftslamnandeTypId(),
@@ -156,15 +166,14 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    /**
     * {@inheritDoc}
     *
-    * <p>IUBFF-FR-05: söker upp individens UUID, uppdaterar periodiseringen via
-    * {@code rimfrost-service-informationsutbyte} och returnerar den uppdaterade periodiseringen.
-    * Backend svarar 404 om ingen periodisering med matchande id finns (IUBFF-FR-05.5).
+    * <p>IUBFF-FR-06.3: uppdaterar periodiseringen via {@code rimfrost-service-informationsutbyte} och
+    * returnerar den uppdaterade periodiseringen. Backend svarar 404 om ingen periodisering med
+    * matchande id finns (IUBFF-FR-06.4).
     */
    @Override
-   public @Valid Periodisering patchPeriodisering(UUID inkomstId, UUID periodiseringId,
+   public @Valid Periodisering patchPeriodisering(UUID individId, UUID inkomstId, UUID periodiseringId,
          PatchPeriodiseringRequest patchPeriodiseringRequest)
    {
-      var individId = lookupIndividId(patchPeriodiseringRequest.getIndivid());
       var periodiseringPatch = periodiseringMapper.toBackendPatch(patchPeriodiseringRequest.getPeriodisering());
       var handelse = new Informationsutbyteshandelse(
             patchPeriodiseringRequest.getUppgiftslamnandeTypId(),

@@ -22,7 +22,7 @@
     <dependency>
       <groupId>se.fk.rimfrost.service.informationsutbyte.bff</groupId>
       <artifactId>rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec</artifactId>
-      <version>0.1.0</version>
+      <version>0.2.0-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>se.fk.rimfrost.api.individ</groupId>
@@ -89,6 +89,10 @@
   </dependencies>
 
   <repositories>
+    <repository>
+      <id>local</id>
+      <url>file://${user.home}/.m2/repository</url>
+    </repository>
     <repository>
       <id>central</id>
       <url>https://repo.maven.apache.org/maven2</url>

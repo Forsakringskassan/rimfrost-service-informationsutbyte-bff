@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.patch;
-import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -17,8 +16,8 @@ import static org.hamcrest.Matchers.notNullValue;
 
 /**
  * Component tests for
- * {@code PATCH /individ/inkomster/{inkomstId}/periodiseringar/{periodiseringId}}
- * (IUBFF-FR-05, IUBFF-NFR-02).
+ * {@code PATCH /individ/{individId}/inkomster/{inkomstId}/periodiseringar/{periodiseringId}}
+ * (IUBFF-FR-06, IUBFF-NFR-02).
  */
 @QuarkusTest
 @QuarkusTestResource(IndividWireMockTestResource.class)
@@ -32,10 +31,6 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
    static final String UPPGIFTSLAMNADE_TYP_ID = "11111111-1111-1111-1111-111111111111";
    static final String KANALTYP_ID = "22222222-2222-2222-2222-222222222222";
 
-   static final String SOK_INDIVID_RESPONSE = """
-         {"id": "%s"}
-         """.formatted(INDIVID_UUID);
-
    static final String PATCH_PERIODISERING_RESPONSE = """
          {
            "id": "%s",
@@ -48,7 +43,6 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
 
    static final String PATCH_PERIODISERING_REQUEST = """
          {
-           "individ": { "typId": "PNR", "varde": "19900101-1234" },
            "uppgiftslamnandeTypId": "%s",
            "kanaltypId": "%s",
            "orsak": "Uppdaterad periodisering",
@@ -68,10 +62,9 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
    }
 
    @Test
-   @DisplayName("IUBFF-FR-05: uppdaterad periodisering returneras med status 200")
+   @DisplayName("IUBFF-FR-06.3: uppdaterad periodisering returneras med status 200")
    void patchPeriodisering_returns200_onSuccess()
    {
-      stubSokIndivid200();
       InformationsutbyteWireMockTestResource.getServer().stubFor(
             patch(urlEqualTo("/individ/" + INDIVID_UUID + "/inkomst/" + INKOMST_UUID
                   + "/periodisering/" + PERIODISERING_UUID))
@@ -84,7 +77,8 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
             .contentType(ContentType.JSON)
             .body(PATCH_PERIODISERING_REQUEST)
             .when()
-            .patch("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar/" + PERIODISERING_UUID)
+            .patch("/individ/" + INDIVID_UUID + "/inkomster/" + INKOMST_UUID
+                  + "/periodiseringar/" + PERIODISERING_UUID)
             .then()
             .statusCode(200)
             .body("id", equalTo(PERIODISERING_UUID))
@@ -93,26 +87,9 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
    }
 
    @Test
-   @DisplayName("IUBFF-FR-06.2: 404 från individ-tjänsten vidarebefordras till klienten")
-   void patchPeriodisering_returns404_whenIndividNotFound()
-   {
-      IndividWireMockTestResource.getServer().stubFor(post(urlEqualTo("/individ/sok"))
-            .willReturn(aResponse().withStatus(404)));
-
-      given()
-            .contentType(ContentType.JSON)
-            .body(PATCH_PERIODISERING_REQUEST)
-            .when()
-            .patch("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar/" + PERIODISERING_UUID)
-            .then()
-            .statusCode(404);
-   }
-
-   @Test
-   @DisplayName("IUBFF-FR-05.5: periodisering med okänt id returnerar 404 från backend")
+   @DisplayName("IUBFF-FR-06.4: periodisering med okänt id returnerar 404 från backend")
    void patchPeriodisering_returns404_whenPeriodiseringIdNotFound()
    {
-      stubSokIndivid200();
       var unknownId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
       InformationsutbyteWireMockTestResource.getServer().stubFor(
             patch(urlEqualTo("/individ/" + INDIVID_UUID + "/inkomst/" + INKOMST_UUID
@@ -123,20 +100,20 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
             .contentType(ContentType.JSON)
             .body(PATCH_PERIODISERING_REQUEST)
             .when()
-            .patch("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar/" + unknownId)
+            .patch("/individ/" + INDIVID_UUID + "/inkomster/" + INKOMST_UUID
+                  + "/periodiseringar/" + unknownId)
             .then()
             .statusCode(404);
    }
 
    @Test
-   @DisplayName("IUBFF-FR-06.1: saknat obligatoriskt fält orsak returnerar 400")
+   @DisplayName("IUBFF-FR-07.1: saknat obligatoriskt fält orsak returnerar 400")
    void patchPeriodisering_returns400_whenRequiredFieldsMissing()
    {
       given()
             .contentType(ContentType.JSON)
             .body("""
                   {
-                    "individ": { "typId": "PNR", "varde": "19900101-1234" },
                     "uppgiftslamnandeTypId": "%s",
                     "kanaltypId": "%s",
                     "periodisering": {
@@ -147,16 +124,16 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
                   }
                   """.formatted(UPPGIFTSLAMNADE_TYP_ID, KANALTYP_ID))
             .when()
-            .patch("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar/" + PERIODISERING_UUID)
+            .patch("/individ/" + INDIVID_UUID + "/inkomster/" + INKOMST_UUID
+                  + "/periodiseringar/" + PERIODISERING_UUID)
             .then()
             .statusCode(400);
    }
 
    @Test
-   @DisplayName("IUBFF-FR-06.6: otillgänglig informationsutbyte-tjänst returnerar 502")
+   @DisplayName("IUBFF-FR-07.5: otillgänglig informationsutbyte-tjänst returnerar 502")
    void patchPeriodisering_returns502_whenInformationsutbyteUnreachable()
    {
-      stubSokIndivid200();
       var server = InformationsutbyteWireMockTestResource.getServer();
       server.stop();
       try
@@ -165,7 +142,8 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
                .contentType(ContentType.JSON)
                .body(PATCH_PERIODISERING_REQUEST)
                .when()
-               .patch("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar/" + PERIODISERING_UUID)
+               .patch("/individ/" + INDIVID_UUID + "/inkomster/" + INKOMST_UUID
+                     + "/periodiseringar/" + PERIODISERING_UUID)
                .then()
                .statusCode(502);
       }
@@ -173,13 +151,5 @@ class InformationsutbyteBffControllerPatchPeriodiseringTest
       {
          server.start();
       }
-   }
-
-   private static void stubSokIndivid200()
-   {
-      IndividWireMockTestResource.getServer().stubFor(post(urlEqualTo("/individ/sok"))
-            .willReturn(aResponse()
-                  .withHeader("Content-Type", "application/json")
-                  .withBody(SOK_INDIVID_RESPONSE)));
    }
 }

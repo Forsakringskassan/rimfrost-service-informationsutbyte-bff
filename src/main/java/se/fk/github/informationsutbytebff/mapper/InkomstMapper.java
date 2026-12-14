@@ -35,7 +35,7 @@ import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.gener
 public abstract class InkomstMapper
 {
 
-   // --- NyInkomst: BFF → backend (IUBFF-FR-02) ---
+   // --- NyInkomst: BFF → backend (IUBFF-FR-03) ---
 
    /**
     * Maps a BFF {@code NyInkomst} and its subtypes to the backend equivalent.
@@ -58,7 +58,7 @@ public abstract class InkomstMapper
    protected abstract se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvTjanst toBackendNyInkomstAvTjanst(
          NyInkomstAvTjanst source);
 
-   // --- Inkomst: backend → BFF (IUBFF-FR-01) ---
+   // --- Inkomst: backend → BFF (IUBFF-FR-02) ---
 
    /**
     * Maps a backend {@code Inkomst} and its subtypes to the BFF equivalent.
@@ -80,7 +80,7 @@ public abstract class InkomstMapper
    protected abstract InkomstAvTjanst toBffInkomstAvTjanst(
          se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvTjanst source);
 
-   // --- PatchInkomst → InkomstPatch: BFF → backend (IUBFF-FR-03) ---
+   // --- PatchInkomst → InkomstPatch: BFF → backend (IUBFF-FR-04) ---
 
    /**
     * Maps a BFF {@code PatchInkomst} to the flat backend {@code InkomstPatch}.
