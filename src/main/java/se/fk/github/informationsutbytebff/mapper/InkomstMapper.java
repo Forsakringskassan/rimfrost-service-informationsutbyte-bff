@@ -1,16 +1,12 @@
 package se.fk.github.informationsutbytebff.mapper;
 
-import org.mapstruct.AfterMapping;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.ReportingPolicy;
-import org.mapstruct.SubclassMapping;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvKapital;
+import se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvNaringsverksamhet;
+import se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvTjanst;
 import se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstPatch;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.Inkomst;
-import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.InkomstAvKapital;
-import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.InkomstAvNaringsverksamhet;
-import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.InkomstAvTjanst;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.Inkomsttyp;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.NyInkomst;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.NyInkomstAvKapital;
@@ -18,128 +14,145 @@ import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.gener
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.NyInkomstAvTjanst;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.PatchInkomst;
 import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.PatchInkomstAvTjanst;
-import se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.Periodisering;
+
+// Backend subtype aliases used below — FQN needed because BFF has identically-named classes:
+// se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvTjanst
+// se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvKapital
+// se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvNaringsverksamhet
+// se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvTjanst (BFF)
+// (backend InkomstAvTjanst/Kapital/Naringsverksamhet are imported above)
 
 /**
  * Maps inkomst types between the BFF API model and the informationsutbyte backend model.
  *
- * <p>An abstract class is required to support {@code @SubclassMapping} (polymorphic dispatch for
- * the {@code Inkomst} and {@code NyInkomst} hierarchies) and the {@code @AfterMapping} needed to
- * copy {@code PatchInkomstAvTjanst.periodiseringar} to the flat {@code InkomstPatch} target.
+ * <p>Polymorphic dispatch uses {@code instanceof} pattern matching on the BFF source types.
+ * BFF subtypes are imported; backend subtypes with name collisions use fully qualified names —
+ * the same verbosity problem MapStruct hides behind {@code @SubclassMapping} annotation parameters.
  *
- * <p>The {@code typ} discriminator is a standalone {@link Inkomsttyp} enum on the BFF side and a
- * nested {@code TypEnum} on the backend side. MapStruct resolves the conversion automatically
- * because all enum constant names match ({@code TJANST}, {@code KAPITAL}, {@code NARINGSVERKSAMHET}).
+ * <p>Enum conversion uses {@code Enum.valueOf} on the constant name, which works because both
+ * sides use the same constant names ({@code TJANST}, {@code KAPITAL}, {@code NARINGSVERKSAMHET}).
  */
-@Mapper(componentModel = "cdi", uses = PeriodiseringMapper.class, unmappedSourcePolicy = ReportingPolicy.WARN, unmappedTargetPolicy = ReportingPolicy.ERROR)
-public abstract class InkomstMapper
+@ApplicationScoped
+public class InkomstMapper
 {
 
-   // --- NyInkomst: BFF → backend (IUBFF-FR-02) ---
+   @Inject
+   PeriodiseringMapper periodiseringMapper;
+
+   // --- NyInkomst: BFF → backend (IUBFF-FR-03) ---
 
    /**
     * Maps a BFF {@code NyInkomst} and its subtypes to the backend equivalent.
-    *
-    * <p>{@code NyInkomstAvTjanst.periodiseringar} (a list of BFF {@code NyPeriodisering}) is
-    * converted element-by-element via {@link PeriodiseringMapper#toBackend}.
     */
-   @SubclassMapping(source = NyInkomstAvTjanst.class, target = se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvTjanst.class)
-   @SubclassMapping(source = NyInkomstAvKapital.class, target = se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvKapital.class)
-   @SubclassMapping(source = NyInkomstAvNaringsverksamhet.class, target = se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvNaringsverksamhet.class)
-   public abstract se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomst toBackendNyInkomst(
-         NyInkomst source);
+   public se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomst toBackendNyInkomst(
+         NyInkomst source)
+   {
+      if (source instanceof NyInkomstAvTjanst s)
+      {
+         var target = new se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvTjanst();
+         copyNyInkomstBase(s, target);
+         target.setPeriodiseringar(s.getPeriodiseringar().stream()
+               .map(periodiseringMapper::toBackend)
+               .toList());
+         return target;
+      }
+      if (source instanceof NyInkomstAvKapital s)
+      {
+         var target = new se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvKapital();
+         copyNyInkomstBase(s, target);
+         return target;
+      }
+      if (source instanceof NyInkomstAvNaringsverksamhet s)
+      {
+         var target = new se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvNaringsverksamhet();
+         copyNyInkomstBase(s, target);
+         return target;
+      }
+      throw new IllegalArgumentException("Okänd NyInkomst-typ: " + source.getClass());
+   }
 
-   /**
-    * Explicit subtype mapping for {@code NyInkomstAvTjanst}; declared to suppress the
-    * {@code removePeriodiseringarItem} fluent-builder helper that MapStruct otherwise
-    * treats as an unmapped target property.
-    */
-   @Mapping(target = "removePeriodiseringarItem", ignore = true)
-   protected abstract se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomstAvTjanst toBackendNyInkomstAvTjanst(
-         NyInkomstAvTjanst source);
+   private void copyNyInkomstBase(
+         NyInkomst source,
+         se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomst target)
+   {
+      target.setTyp(
+            se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomst.TypEnum.valueOf(
+                  source.getTyp().name()));
+      target.setBelopp(source.getBelopp());
+      target.setDatum(source.getDatum());
+      target.setFrom(source.getFrom());
+      target.setTom(source.getTom());
+      target.setBeskrivning(source.getBeskrivning());
+   }
 
-   // --- Inkomst: backend → BFF (IUBFF-FR-01) ---
+   // --- Inkomst: backend → BFF (IUBFF-FR-02) ---
 
    /**
     * Maps a backend {@code Inkomst} and its subtypes to the BFF equivalent.
-    *
-    * <p>{@code InkomstAvTjanst.periodiseringar} (a list of backend {@code Periodisering}) is
-    * converted element-by-element via {@link PeriodiseringMapper#toBff}.
     */
-   @SubclassMapping(source = se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvTjanst.class, target = InkomstAvTjanst.class)
-   @SubclassMapping(source = se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvKapital.class, target = InkomstAvKapital.class)
-   @SubclassMapping(source = se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvNaringsverksamhet.class, target = InkomstAvNaringsverksamhet.class)
-   public abstract Inkomst toBff(
-         se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.Inkomst source);
+   public Inkomst toBff(
+         se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.Inkomst source)
+   {
+      if (source instanceof InkomstAvTjanst s)
+      {
+         var target = new se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.InkomstAvTjanst();
+         copyInkomstBase(s, target);
+         target.setPeriodiseringar(s.getPeriodiseringar().stream()
+               .map(periodiseringMapper::toBff)
+               .toList());
+         return target;
+      }
+      if (source instanceof InkomstAvKapital s)
+      {
+         var target = new se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.InkomstAvKapital();
+         copyInkomstBase(s, target);
+         return target;
+      }
+      if (source instanceof InkomstAvNaringsverksamhet s)
+      {
+         var target = new se.fk.rimfrost.service.informationsutbyte.bff.jaxrsspec.controllers.generatedsource.model.InkomstAvNaringsverksamhet();
+         copyInkomstBase(s, target);
+         return target;
+      }
+      throw new IllegalArgumentException("Okänd Inkomst-typ: " + source.getClass());
+   }
 
-   /**
-    * Explicit subtype mapping for {@code InkomstAvTjanst} (backend → BFF); suppresses
-    * {@code removePeriodiseringarItem} on the BFF target class.
-    */
-   @Mapping(target = "removePeriodiseringarItem", ignore = true)
-   protected abstract InkomstAvTjanst toBffInkomstAvTjanst(
-         se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.InkomstAvTjanst source);
+   private void copyInkomstBase(
+         se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.Inkomst source,
+         Inkomst target)
+   {
+      target.setTyp(Inkomsttyp.valueOf(source.getTyp().name()));
+      target.setId(source.getId());
+      target.setVersion(source.getVersion());
+      target.setBelopp(source.getBelopp());
+      target.setDatum(source.getDatum());
+      target.setFrom(source.getFrom());
+      target.setTom(source.getTom());
+      target.setBeskrivning(source.getBeskrivning());
+   }
 
-   // --- PatchInkomst → InkomstPatch: BFF → backend (IUBFF-FR-03) ---
+   // --- PatchInkomst → InkomstPatch: BFF → backend (IUBFF-FR-04) ---
 
    /**
     * Maps a BFF {@code PatchInkomst} to the flat backend {@code InkomstPatch}.
     *
-    * <p>The backend {@code InkomstPatch} has no {@code typ} discriminator. The
-    * {@code periodiseringar} field is populated in {@link #mapPeriodiseringar} for
-    * {@code PatchInkomstAvTjanst} subtypes; it is explicitly ignored here to prevent
-    * MapStruct from attempting an unsupported source-less mapping.
+    * <p>The backend {@code InkomstPatch} has no {@code typ} discriminator. For
+    * {@code PatchInkomstAvTjanst}, {@code periodiseringar} is copied directly.
     */
-   @Mapping(target = "periodiseringar", ignore = true)
-   @Mapping(target = "removePeriodiseringarItem", ignore = true)
-   public abstract InkomstPatch toBackendPatch(PatchInkomst source);
-
-   /**
-    * Copies {@code periodiseringar} from {@code PatchInkomstAvTjanst} to {@code InkomstPatch}.
-    *
-    * <p>This hook runs after {@link #toBackendPatch} completes the base-field mapping.
-    * The instanceof check is required because the method receives the base {@code PatchInkomst}
-    * type; MapStruct does not dispatch {@code @AfterMapping} polymorphically.
-    */
-   @AfterMapping
-   protected void mapPeriodiseringar(PatchInkomst source, @MappingTarget InkomstPatch target)
+   public InkomstPatch toBackendPatch(PatchInkomst source)
    {
+      var target = new InkomstPatch();
+      target.setBelopp(source.getBelopp());
+      target.setDatum(source.getDatum());
+      target.setFrom(source.getFrom());
+      target.setTom(source.getTom());
+      target.setBeskrivning(source.getBeskrivning());
       if (source instanceof PatchInkomstAvTjanst avTjanst && avTjanst.getPeriodiseringar() != null)
       {
          target.setPeriodiseringar(avTjanst.getPeriodiseringar().stream()
-               .map(this::toBackendPeriodisering)
+               .map(periodiseringMapper::toBackendPeriodisering)
                .toList());
       }
+      return target;
    }
-
-   // --- Enum conversions (auto-implemented by MapStruct via name-matching) ---
-
-   /**
-    * Converts BFF {@link Inkomsttyp} to the backend {@code NyInkomst.TypEnum}.
-    */
-   protected abstract se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.NyInkomst.TypEnum toBackendNyInkomstTyp(
-         Inkomsttyp typ);
-
-   /**
-    * Converts BFF {@link Inkomsttyp} to the backend {@code Inkomst.TypEnum}.
-    */
-   protected abstract se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.Inkomst.TypEnum toBackendInkomstTyp(
-         Inkomsttyp typ);
-
-   /**
-    * Converts the backend {@code Inkomst.TypEnum} to the BFF {@link Inkomsttyp}.
-    */
-   protected abstract Inkomsttyp toBffTyp(
-         se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.Inkomst.TypEnum typ);
-
-   // --- Delegate to PeriodiseringMapper (via uses) ---
-
-   /**
-    * Converts a BFF {@link Periodisering} to the backend equivalent; delegated via
-    * {@code uses = PeriodiseringMapper.class} to {@link PeriodiseringMapper#toBackendPeriodisering}.
-    *
-    * <p>Called from {@link #mapPeriodiseringar} when processing {@code PatchInkomstAvTjanst}.
-    */
-   protected abstract se.fk.rimfrost.informationsutbyte.jaxrsspec.controllers.generatedsource.model.Periodisering toBackendPeriodisering(
-         Periodisering source);
 }

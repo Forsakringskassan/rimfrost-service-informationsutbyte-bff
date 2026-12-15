@@ -15,8 +15,8 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 /**
- * Component tests for {@code POST /individ/inkomster/{inkomstId}/periodiseringar}
- * (IUBFF-FR-04, IUBFF-NFR-02).
+ * Component tests for {@code POST /individ/{individId}/inkomster/{inkomstId}/periodiseringar}
+ * (IUBFF-FR-05, IUBFF-NFR-02).
  */
 @QuarkusTest
 @QuarkusTestResource(IndividWireMockTestResource.class)
@@ -30,10 +30,6 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
    static final String UPPGIFTSLAMNADE_TYP_ID = "11111111-1111-1111-1111-111111111111";
    static final String KANALTYP_ID = "22222222-2222-2222-2222-222222222222";
 
-   static final String SOK_INDIVID_RESPONSE = """
-         {"id": "%s"}
-         """.formatted(INDIVID_UUID);
-
    static final String POST_PERIODISERING_RESPONSE = """
          {
            "id": "%s",
@@ -46,7 +42,6 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
 
    static final String SKAPA_PERIODISERING_REQUEST = """
          {
-           "individ": { "typId": "PNR", "varde": "19900101-1234" },
            "uppgiftslamnandeTypId": "%s",
            "kanaltypId": "%s",
            "orsak": "Ny periodisering",
@@ -66,10 +61,9 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
    }
 
    @Test
-   @DisplayName("IUBFF-FR-04: skapad periodisering returneras med status 201")
+   @DisplayName("IUBFF-FR-05.3: skapad periodisering returneras med status 201")
    void skapaPeriodisering_returns201_onSuccess()
    {
-      stubSokIndivid200();
       InformationsutbyteWireMockTestResource.getServer().stubFor(
             post(urlEqualTo("/individ/" + INDIVID_UUID + "/inkomst/" + INKOMST_UUID + "/periodisering"))
                   .willReturn(aResponse()
@@ -81,7 +75,7 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
             .contentType(ContentType.JSON)
             .body(SKAPA_PERIODISERING_REQUEST)
             .when()
-            .post("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar")
+            .post("/individ/" + INDIVID_UUID + "/inkomster/" + INKOMST_UUID + "/periodiseringar")
             .then()
             .statusCode(201)
             .body("id", equalTo(PERIODISERING_UUID))
@@ -90,30 +84,13 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
    }
 
    @Test
-   @DisplayName("IUBFF-FR-06.2: 404 från individ-tjänsten vidarebefordras till klienten")
-   void skapaPeriodisering_returns404_whenIndividNotFound()
-   {
-      IndividWireMockTestResource.getServer().stubFor(post(urlEqualTo("/individ/sok"))
-            .willReturn(aResponse().withStatus(404)));
-
-      given()
-            .contentType(ContentType.JSON)
-            .body(SKAPA_PERIODISERING_REQUEST)
-            .when()
-            .post("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar")
-            .then()
-            .statusCode(404);
-   }
-
-   @Test
-   @DisplayName("IUBFF-FR-06.1: saknat obligatoriskt fält orsak returnerar 400")
+   @DisplayName("IUBFF-FR-07.1: saknat obligatoriskt fält orsak returnerar 400")
    void skapaPeriodisering_returns400_whenRequiredFieldsMissing()
    {
       given()
             .contentType(ContentType.JSON)
             .body("""
                   {
-                    "individ": { "typId": "PNR", "varde": "19900101-1234" },
                     "uppgiftslamnandeTypId": "%s",
                     "kanaltypId": "%s",
                     "periodisering": {
@@ -124,16 +101,15 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
                   }
                   """.formatted(UPPGIFTSLAMNADE_TYP_ID, KANALTYP_ID))
             .when()
-            .post("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar")
+            .post("/individ/" + INDIVID_UUID + "/inkomster/" + INKOMST_UUID + "/periodiseringar")
             .then()
             .statusCode(400);
    }
 
    @Test
-   @DisplayName("IUBFF-FR-06.3: 404 från informationsutbyte-tjänsten vidarebefordras till klienten")
+   @DisplayName("IUBFF-FR-07.3: 404 från informationsutbyte-tjänsten vidarebefordras till klienten")
    void skapaPeriodisering_returns404_whenInkomstNotFound()
    {
-      stubSokIndivid200();
       InformationsutbyteWireMockTestResource.getServer().stubFor(
             post(urlEqualTo("/individ/" + INDIVID_UUID + "/inkomst/" + INKOMST_UUID + "/periodisering"))
                   .willReturn(aResponse().withStatus(404)));
@@ -142,16 +118,15 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
             .contentType(ContentType.JSON)
             .body(SKAPA_PERIODISERING_REQUEST)
             .when()
-            .post("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar")
+            .post("/individ/" + INDIVID_UUID + "/inkomster/" + INKOMST_UUID + "/periodiseringar")
             .then()
             .statusCode(404);
    }
 
    @Test
-   @DisplayName("IUBFF-FR-06.6: otillgänglig informationsutbyte-tjänst returnerar 502")
+   @DisplayName("IUBFF-FR-07.5: otillgänglig informationsutbyte-tjänst returnerar 502")
    void skapaPeriodisering_returns502_whenInformationsutbyteUnreachable()
    {
-      stubSokIndivid200();
       var server = InformationsutbyteWireMockTestResource.getServer();
       server.stop();
       try
@@ -160,7 +135,7 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
                .contentType(ContentType.JSON)
                .body(SKAPA_PERIODISERING_REQUEST)
                .when()
-               .post("/individ/inkomster/" + INKOMST_UUID + "/periodiseringar")
+               .post("/individ/" + INDIVID_UUID + "/inkomster/" + INKOMST_UUID + "/periodiseringar")
                .then()
                .statusCode(502);
       }
@@ -168,13 +143,5 @@ class InformationsutbyteBffControllerSkapaPeriodiseringTest
       {
          server.start();
       }
-   }
-
-   private static void stubSokIndivid200()
-   {
-      IndividWireMockTestResource.getServer().stubFor(post(urlEqualTo("/individ/sok"))
-            .willReturn(aResponse()
-                  .withHeader("Content-Type", "application/json")
-                  .withBody(SOK_INDIVID_RESPONSE)));
    }
 }
