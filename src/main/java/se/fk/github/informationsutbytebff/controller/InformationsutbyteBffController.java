@@ -192,7 +192,7 @@ public class InformationsutbyteBffController implements InformationsutbyteBffCon
    private UUID lookupIndividId(Idtyp bffIdtyp)
    {
       var individIdtyp = new se.fk.rimfrost.api.individ.jaxrsspec.controllers.generatedsource.model.Idtyp();
-      individIdtyp.setTypId(bffIdtyp.getTypId());
+      individIdtyp.setTypId(bffIdtyp.getTypId().toString());
       individIdtyp.setVarde(bffIdtyp.getVarde());
       return individClient.searchIndivid(individIdtyp).getId();
    }

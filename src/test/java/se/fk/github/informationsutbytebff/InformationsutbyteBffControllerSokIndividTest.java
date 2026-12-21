@@ -28,12 +28,14 @@ class InformationsutbyteBffControllerSokIndividTest
          {"id": "%s"}
          """.formatted(INDIVID_UUID);
 
+   static final String IDTYP_UUID = "11111111-1111-1111-1111-111111111111";
+
    static final String SOK_INDIVID_REQUEST = """
          {
-           "typId": "PNR",
+           "typId": "%s",
            "varde": "19900101-1234"
          }
-         """;
+         """.formatted(IDTYP_UUID);
 
    @BeforeEach
    void setUp()
