@@ -16,6 +16,7 @@ koordinerar anrop mot de två backend-tjänsterna.
 | `rimfrost-service-informationsutbyte-fe` | Anropar BFF:en |
 | `rimfrost-service-individ` | Slår upp individens UUID utifrån en identifierare |
 | `rimfrost-service-informationsutbyte` | Hämtar och uppdaterar individdata |
+| `rimfrost-adapter-referensdata` | Tillhandahåller referensdata (idtyper, kanaltyper m.fl.) |
 
 ---
 
@@ -23,9 +24,10 @@ koordinerar anrop mot de två backend-tjänsterna.
 
 | Roll | Spec-repo | Maven-koordinater |
 |---|---|---|
-| BFF-API (server-sida) | `rimfrost-service-informationsutbyte-bff-openapi` | `se.fk.rimfrost.service.informationsutbyte.bff:rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec:0.1.1` |
+| BFF-API (server-sida) | `rimfrost-service-informationsutbyte-bff-openapi` | `se.fk.rimfrost.service.informationsutbyte.bff:rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec:0.2.0` |
 | Individ-klient | `rimfrost-service-individ-openapi` | `se.fk.rimfrost.api.individ:rimfrost-individ-api-jaxrs-spec:1.0.4` |
 | Informationsutbyte-klient | `rimfrost-service-informationsutbyte-openapi` | `se.fk.rimfrost.informationsutbyte:rimfrost-service-informationsutbyte-openapi-jaxrs-spec:0.0.3` |
+| Referensdata-klient | `rimfrost-service-referensdata-openapi` | `se.fk.rimfrost:rimfrost-service-referensdata-openapi-jaxrs-spec:1.1.4` |
 
 ---
 
@@ -125,6 +127,20 @@ koordinerar anrop mot de två backend-tjänsterna.
 - **IUBFF-FR-08.2** BFF:en ska vidarebefordra `Authorization`-headern till backend-tjänsterna.
 - **IUBFF-FR-08.3** BFF:en ska svara 401 om token saknas och 403 om behörighet nekas.
 
+### IUBFF-FR-10 — Hämta referensdata
+
+- **IUBFF-FR-10.1** BFF:en ska exponera följande referensdata-ändpunkter och delegera varje anrop
+  rakt igenom till `rimfrost-adapter-referensdata` utan transformation:
+  - `GET /referensdata/idtyp` → `GET /idtyp`
+  - `GET /referensdata/yrkandestatus` → `GET /yrkandestatus`
+  - `GET /referensdata/avsiktstyp` → `GET /avsiktstyp`
+  - `GET /referensdata/kanaltyp` → `GET /kanaltyp`
+  - `GET /referensdata/uppgiftlamnandetyp` → `GET /uppgiftlamnandetyp`
+- **IUBFF-FR-10.2** Varje ändpunkt ska svara 200 med en lista av `Referensdata`
+  (`{ id: UUID, kod: String, namn: String }`).
+- **IUBFF-FR-10.3** Om `rimfrost-adapter-referensdata` inte går att nå ska BFF:en svara 502.
+- **IUBFF-FR-10.4** Ändpunkterna kräver en giltig Bearer-token (IUBFF-FR-08).
+
 ---
 
 ## Icke-funktionella krav
@@ -151,5 +167,10 @@ koordinerar anrop mot de två backend-tjänsterna.
 | PATCH | `/individ/{individId}/inkomster/{inkomstId}` | informationsutbyte: `PATCH /individ/{individId}/inkomst/{inkomstId}` | 200 `Inkomst` | Uppdaterar fält på en inkomst |
 | POST | `/individ/{individId}/inkomster/{inkomstId}/periodiseringar` | informationsutbyte: `POST /individ/{individId}/inkomst/{inkomstId}/periodisering` | 201 `Periodisering` | Skapar en ny periodisering |
 | PATCH | `/individ/{individId}/inkomster/{inkomstId}/periodiseringar/{periodiseringId}` | informationsutbyte: `PATCH /individ/{individId}/inkomst/{inkomstId}/periodisering/{periodiseringId}` | 200 `Periodisering` | Uppdaterar en periodisering |
+| GET | `/referensdata/idtyp` | referensdata: `GET /idtyp` | 200 `List<Referensdata>` | Hämtar idtyper |
+| GET | `/referensdata/yrkandestatus` | referensdata: `GET /yrkandestatus` | 200 `List<Referensdata>` | Hämtar yrkandestatus |
+| GET | `/referensdata/avsiktstyp` | referensdata: `GET /avsiktstyp` | 200 `List<Referensdata>` | Hämtar avsiktstyper |
+| GET | `/referensdata/kanaltyp` | referensdata: `GET /kanaltyp` | 200 `List<Referensdata>` | Hämtar kanaltyper |
+| GET | `/referensdata/uppgiftlamnandetyp` | referensdata: `GET /uppgiftlamnandetyp` | 200 `List<Referensdata>` | Hämtar uppgiftlämnandetyper |
 
 ---
