@@ -22,12 +22,12 @@
     <dependency>
       <groupId>se.fk.rimfrost.service.informationsutbyte.bff</groupId>
       <artifactId>rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec</artifactId>
-      <version>0.2.0</version>
+      <version>0.2.1</version>
     </dependency>
     <dependency>
       <groupId>se.fk.rimfrost</groupId>
       <artifactId>rimfrost-service-referensdata-openapi-jaxrs-spec</artifactId>
-      <version>1.1.4</version>
+      <version>1.1.5</version>
     </dependency>
     <dependency>
       <groupId>se.fk.rimfrost.api.individ</groupId>
