@@ -18,5 +18,11 @@
         <ignoreVersion>0.0.4</ignoreVersion>
       </ignoreVersions>
     </rule>
+    <!-- 0.2.1 är local-only och ej publicerad ännu -->
+    <rule groupId="se.fk.rimfrost.service.informationsutbyte.bff" artifactId="rimfrost-service-informationsutbyte-bff-openapi-jaxrs-spec">
+      <ignoreVersions>
+        <ignoreVersion>0.2.1</ignoreVersion>
+      </ignoreVersions>
+    </rule>
   </rules>
 </ruleset>
