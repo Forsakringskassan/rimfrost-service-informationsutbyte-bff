@@ -1,17 +1,25 @@
-<ruleset>
-  <rule groupId="se.fk.rimfrost.framework.bff" artifactId="rimfrost-framework-bff">
-    <ignoreVersions>
-      <ignoreVersion>0.0.5</ignoreVersion> <!-- 0.0.5 flyttar InformationsaccessPublicer m.fl. till framework — kräver migrering -->
-    </ignoreVersions>
-  </rule>
-  <rule groupId="se.fk.rimfrost" artifactId="rimfrost-service-referensdata-openapi-jaxrs-spec">
-    <ignoreVersions>
-      <ignoreVersion>1.1.5</ignoreVersion> <!-- versionen ej bumpad ännu, se FKPOC-1671 -->
-    </ignoreVersions>
-  </rule>
-  <rule groupId="se.fk.rimfrost.informationsutbyte" artifactId="rimfrost-service-informationsutbyte-openapi-jaxrs-spec">
-    <ignoreVersions>
-      <ignoreVersion>0.0.4</ignoreVersion> <!-- versionen ej bumpad ännu, se FKPOC-1671 -->
-    </ignoreVersions>
-  </rule>
+<ruleset xmlns="https://www.mojohaus.org/VERSIONS/RULE/3.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://www.mojohaus.org/VERSIONS/RULE/3.0.0
+         https://www.mojohaus.org/versions/versions-model/xsd/rule-3.0.0.xsd">
+  <rules>
+    <rule groupId="se.fk.rimfrost.framework.bff">
+      <artifactId>rimfrost-framework-bff</artifactId>
+      <ignoreVersions>
+        <ignoreVersion>0.0.5</ignoreVersion> <!-- 0.0.5 flyttar InformationsaccessPublicer m.fl. till framework — kräver migrering -->
+      </ignoreVersions>
+    </rule>
+    <rule groupId="se.fk.rimfrost">
+      <artifactId>rimfrost-service-referensdata-openapi-jaxrs-spec</artifactId>
+      <ignoreVersions>
+        <ignoreVersion>1.1.5</ignoreVersion> <!-- versionen ej bumpad ännu, se FKPOC-1671 -->
+      </ignoreVersions>
+    </rule>
+    <rule groupId="se.fk.rimfrost.informationsutbyte">
+      <artifactId>rimfrost-service-informationsutbyte-openapi-jaxrs-spec</artifactId>
+      <ignoreVersions>
+        <ignoreVersion>0.0.4</ignoreVersion> <!-- versionen ej bumpad ännu, se FKPOC-1671 -->
+      </ignoreVersions>
+    </rule>
+  </rules>
 </ruleset>
