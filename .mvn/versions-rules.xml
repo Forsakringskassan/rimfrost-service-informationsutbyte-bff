@@ -1,4 +1,4 @@
-<rules>
+<ruleset>
   <rule groupId="se.fk.rimfrost.framework.bff" artifactId="rimfrost-framework-bff">
     <ignoreVersions>
       <ignoreVersion>0.0.5</ignoreVersion> <!-- 0.0.5 flyttar InformationsaccessPublicer m.fl. till framework — kräver migrering -->
@@ -14,4 +14,4 @@
       <ignoreVersion>0.0.4</ignoreVersion> <!-- versionen ej bumpad ännu, se FKPOC-1671 -->
     </ignoreVersions>
   </rule>
-</rules>
+</ruleset>
