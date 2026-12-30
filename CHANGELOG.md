@@ -2,6 +2,21 @@
 
 Changelog of rimfrost-service-informationsutbyte-bff.
 
+## 0.1.0 (2026-12-28)
+
+### Features
+
+-  lägg till versions-rules för tillfälliga dep-undantag ([8701d](https://github.com/Forsakringskassan/rimfrost-service-informationsutbyte-bff/commit/8701d96de5f3b86) Ulf Slunga)  
+-  lägg till dep-check workflow för interna beroenden ([d7552](https://github.com/Forsakringskassan/rimfrost-service-informationsutbyte-bff/commit/d7552f7088a905c) Ulf Slunga)  
+-  Add referensdata endpoints (FKPOC-1655) ([e3f3c](https://github.com/Forsakringskassan/rimfrost-service-informationsutbyte-bff/commit/e3f3cb83b9dea8a) Ulf Slunga)  
+
+### Bug Fixes
+
+-  lägg till undantag för bff-openapi local-only version ([dffd5](https://github.com/Forsakringskassan/rimfrost-service-informationsutbyte-bff/commit/dffd5bffdf53617) Ulf Slunga)  
+-  artifactId som attribut i versions-rules ([ff2f1](https://github.com/Forsakringskassan/rimfrost-service-informationsutbyte-bff/commit/ff2f140e5473b5e) Ulf Slunga)  
+-  rätta XML-struktur i versions-rules ([00605](https://github.com/Forsakringskassan/rimfrost-service-informationsutbyte-bff/commit/0060556aa21b14f) Ulf Slunga)  
+-  rätta rootelement i versions-rules till ruleset ([e0a6f](https://github.com/Forsakringskassan/rimfrost-service-informationsutbyte-bff/commit/e0a6fdc9ffe49ea) Ulf Slunga)  
+
 ## 0.0.1 (2026-12-15)
 
 ### Bug Fixes
