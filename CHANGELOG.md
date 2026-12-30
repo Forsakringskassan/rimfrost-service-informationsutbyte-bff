@@ -2,6 +2,12 @@
 
 Changelog of rimfrost-service-informationsutbyte-bff.
 
+## 0.1.1 (2026-12-30)
+
+### Bug Fixes
+
+-  bump rimfrost-framework-bff to 0.1.0 ([4e50c](https://github.com/Forsakringskassan/rimfrost-service-informationsutbyte-bff/commit/4e50cbbef4e660e) Ulf Slunga)  
+
 ## 0.1.0 (2026-12-28)
 
 ### Features
